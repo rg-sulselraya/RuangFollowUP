@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ruang FollowUp v8</title>
   <script src="https://cdn.tailwindcss.com"></script>
+    <style id="themeMenuStyle">
+    .theme-fab{position:fixed;top:14px;right:14px;z-index:40;padding:8px 14px;border-radius:12px;font-size:13px;font-weight:700;color:#0B2A3C;background:rgba(255,255,255,.88);border:1px solid #fff;box-shadow:0 0 0 1px rgba(11,42,60,.25),0 3px 0 rgba(11,42,60,.18),0 8px 14px -6px rgba(5,18,26,.5);cursor:pointer}
+    #themeMenu{position:fixed;z-index:9999;width:248px;border-radius:16px;background:#fff;color:#0B2A3C;padding:10px;box-shadow:0 0 0 1px rgba(11,42,60,.2),0 18px 34px -8px rgba(5,18,26,.65);font-family:inherit}
+    #themeMenu h4{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#5b7585;margin:2px 4px 8px;font-weight:700}
+    #themeMenu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:11px;font-size:13px;font-weight:600;color:#0B2A3C;background:transparent;border:0;text-align:left;cursor:pointer}
+    #themeMenu button:hover{background:#EEF4F8}
+    #themeMenu button.sel{background:#E6F1F7;box-shadow:inset 0 0 0 2px #146C94}
+    #themeMenu .sw{display:flex;width:46px;height:26px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.2);flex:none}
+    #themeMenu .sw i{flex:1}
+    #themeMenu .ck{margin-left:auto;color:#146C94}
+  </style>
   <style id="themeStyle">
     @keyframes rfspin{to{transform:rotate(360deg)}} .rf-spin{animation:rfspin .8s linear infinite}
 
@@ -676,8 +687,9 @@
       #app .plan-period > div:first-child{flex:0 0 auto}
       #app .plan-period > div:last-child{flex:1 1 0}
       #app .plan-period > div > span{display:none}
-      #app .plan-period button{padding:7px 9px !important;font-size:12px !important}
-      #app .plan-period input{width:100% !important;min-width:0;padding:7px 8px !important;font-size:12px !important}
+      #app .plan-period button{padding:7px 7px !important;font-size:11.5px !important;white-space:nowrap}
+      #app .plan-period input{width:100% !important;min-width:0;padding:7px 6px !important;font-size:11.5px !important}
+      #app .plan-period > div:first-child{gap:4px !important}
       #app .plan-summary{grid-template-columns:repeat(5,minmax(0,1fr)) !important;gap:5px !important}
       #app .plan-summary > div{padding:8px 2px !important;border-radius:12px !important}
       #app .plan-summary > div > div:first-child{font-size:9px !important;line-height:1.15;min-height:21px;display:flex;align-items:center;justify-content:center}
@@ -700,6 +712,12 @@
     #app .login-card input{height:44px;padding:0 14px !important;font-size:15px !important}
     #app .login-card button[type="submit"]{height:46px;padding:0 !important;font-size:15px !important;margin-top:6px}
     @media (max-width:767px){#app .login-card{width:calc(100% - 16px) !important}}
+  
+    @media (max-width:380px){
+      #app .plan-period{padding:8px !important;gap:4px !important}
+      #app .plan-period button{padding:7px 5px !important;font-size:11px !important}
+      #app .plan-period input{padding:7px 3px !important;font-size:10.5px !important}
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen antialiased">
@@ -3348,7 +3366,7 @@
       };
 
       return `
-        <div class="bg-white rounded-2xl shadow-sm border p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="plan-period bg-white rounded-2xl shadow-sm border p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs font-semibold text-slate-500 mr-1">Periode:</span>
             <button type="button" onclick="setPeriodMode('day')" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${tabBtnClass('day')}">Tanggal</button>
@@ -4222,6 +4240,7 @@
     function renderLogin() {
       return `
         <div class="relative min-h-[85vh] flex items-center justify-center">
+          <button type="button" onclick="toggleThemeMenu(event, this)" class="theme-fab" title="Ganti tema warna">&#127912; Tema</button>
           <div class="pointer-events-none fixed inset-0 overflow-hidden">
             <div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-indigo-400/40 blur-3xl"></div>
             <div class="absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-sky-300/40 blur-3xl"></div>
@@ -6142,6 +6161,137 @@
     document.addEventListener("change", onAddFormEdited);
 
 
+    /* ===== Tema warna: Samudra & koral, Teal & madu, Indigo & emas, Terang ===== */
+    const THEME_KEY = "ruang_theme";
+    const THEMES = {
+      samudra: { label: "Samudra & koral", sw: ["#0B2A3C", "#146C94", "#FF9A7B"] },
+      teal:    { label: "Teal & madu", sw: ["#04303A", "#0E7C86", "#FFC14D"], shift: -12, accent: "#FFC14D" },
+      indigo:  { label: "Indigo & emas", sw: ["#171A3A", "#4650A8", "#F2B84B"], shift: 38, sat: 0.72, accent: "#F2B84B" },
+      terang:  { label: "Terang", sw: ["#EEF3F6", "#FFFFFF", "#146C94"], light: true }
+    };
+    const THEME_LIGHT_CSS = `
+      html[data-theme="light"]{background:#E9F0F4}
+      html[data-theme="light"] body,html[data-theme="light"] body:not([data-tab="login"]),html[data-theme="light"] body[data-tab="login"]{
+        background:radial-gradient(46vw 46vw at 10% 6%,rgba(150,205,232,.60),transparent 62%),radial-gradient(46vw 46vw at 92% 30%,rgba(190,225,240,.75),transparent 62%),radial-gradient(40vw 40vw at 30% 95%,rgba(255,200,180,.40),transparent 62%),#EEF3F6 fixed !important;color:#0B2A3C}
+      html[data-theme="light"] body #app header{background:rgba(255,255,255,.86) !important;border:1px solid #fff !important;
+        box-shadow:inset 0 1.5px 0 #fff,0 0 0 1px rgba(11,42,60,.18),0 3px 0 rgba(11,42,60,.10),0 12px 22px -10px rgba(11,42,60,.30) !important}
+      html[data-theme="light"] body #app header h1{color:#0B2A3C !important;-webkit-text-fill-color:#0B2A3C !important}
+      html[data-theme="light"] body #app header p[class],html[data-theme="light"] body #app header p[class] *,html[data-theme="light"] body #app header p,html[data-theme="light"] body #app header p *{color:#34556a !important;-webkit-text-fill-color:#34556a !important}
+      html[data-theme="light"] body #app header p b{color:#0B2A3C !important;-webkit-text-fill-color:#0B2A3C !important}
+      html[data-theme="light"] body #app header button.bg-slate-100,html[data-theme="light"] body #app header button.bg-rose-50{background:#E3ECF1 !important;color:#0B2A3C !important}
+      html[data-theme="light"] body #app header button.bg-slate-100:hover,html[data-theme="light"] body #app header button.bg-rose-50:hover{background:#D3E1EA !important}
+      html[data-theme="light"] body #app header button.bg-indigo-600{background:#146C94 !important;background-image:none !important;color:#fff !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 3px 0 #0B3F58}
+      html[data-theme="light"] body:not([data-tab="login"]) #app .rounded-2xl:not(header):not(.w-14):not(.shadow-xl):not(.shadow-2xl):not([style*="background"]){background-color:rgba(255,255,255,.88) !important}
+      html[data-theme="light"] body:not([data-tab="login"]) #app .rounded-2xl:not(header):not(.w-14):not(.shadow-xl):not(.shadow-2xl){
+        border:1px solid #fff !important;
+        box-shadow:inset 0 1.5px 0 #fff,0 0 0 1px rgba(11,42,60,.16),0 3px 0 rgba(11,42,60,.08),0 10px 18px -8px rgba(11,42,60,.28),0 24px 40px -22px rgba(11,42,60,.30) !important}
+      html[data-theme="light"] body:not([data-tab="login"]) #app .rounded-2xl.bg-gradient-to-br:not(header):hover{box-shadow:inset 0 1.5px 0 #fff,0 0 0 1px rgba(11,42,60,.2),0 5px 0 rgba(11,42,60,.10),0 16px 26px -10px rgba(11,42,60,.32) !important}
+      html[data-theme="light"] body:not([data-tab="login"]) #app .bg-slate-50,html[data-theme="light"] body:not([data-tab="login"]) #app [class*="bg-slate-50/"]{background-color:rgba(238,244,248,.85) !important}
+      html[data-theme="light"] body:not([data-tab="login"]) #app input,html[data-theme="light"] body:not([data-tab="login"]) #app select{background-color:#fff !important;border-color:rgba(11,42,60,.25) !important;box-shadow:inset 0 2px 3px rgba(11,42,60,.08) !important}
+      html[data-theme="light"] body:not([data-tab="login"]) #app .text-slate-400{color:#5a717d !important}
+      html[data-theme="light"] body:not([data-tab="login"]) #app .text-slate-500{color:#46606e !important}
+      html[data-theme="light"] body:not([data-tab="login"]) #app .text-slate-600{color:#34505f !important}
+      html[data-theme="light"] #app .login-card.rounded-2xl{background-color:rgba(255,255,255,.72) !important;border:1px solid #fff !important;
+        box-shadow:inset 0 2px 0 #fff,inset 0 -4px 10px -3px rgba(11,42,60,.10),0 0 0 1px rgba(11,42,60,.18),0 4px 0 rgba(11,42,60,.10),0 18px 30px -12px rgba(11,42,60,.35),0 40px 60px -30px rgba(11,42,60,.35) !important}
+      html[data-theme="light"] .theme-fab{background:#fff}
+      html[data-theme="light"] body #app .text-slate-300,html[data-theme="light"] body #app [style*="rgba(255,255,255,.75)"]{color:#46606e !important}
+    `;
+    function hexToRgbArr(h) {
+      h = h.replace("#", "");
+      if (h.length === 3) h = h.split("").map(function(c) { return c + c; }).join("");
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    }
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+      let h = 0, sat = 0;
+      if (mx !== mn) {
+        const d = mx - mn;
+        sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+        if (mx === r) h = (g - b) / d + (g < b ? 6 : 0);
+        else if (mx === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h *= 60;
+      }
+      return [h, sat, l];
+    }
+    function hslToRgb(h, sat, l) {
+      h = ((h % 360) + 360) % 360 / 360;
+      if (sat === 0) { const v = Math.round(l * 255); return [v, v, v]; }
+      const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, p = 2 * l - q;
+      const f = function(t) {
+        if (t < 0) t += 1; if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      return [Math.round(f(h + 1 / 3) * 255), Math.round(f(h) * 255), Math.round(f(h - 1 / 3) * 255)];
+    }
+    function themeRecolor(rgb, th) {
+      const hsl = rgbToHsl(rgb[0], rgb[1], rgb[2]), h = hsl[0], sat = hsl[1], l = hsl[2];
+      if (sat < 0.10) return rgb;
+      if (th.accent && (h <= 35 || h >= 340) && sat > 0.45 && l > 0.45) return hexToRgbArr(th.accent);
+      if (h >= 165 && h <= 265) return hslToRgb(h + (th.shift || 0), Math.min(1, sat * (th.sat || 1)), l);
+      return rgb;
+    }
+    function themeTransformCss(css, th) {
+      return css.replace(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\b|rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)/g, function(m, hex, r, g, b, a) {
+        if (hex) {
+          const c = themeRecolor(hexToRgbArr(hex), th);
+          return "#" + c.map(function(v) { return ("0" + v.toString(16)).slice(-2); }).join("");
+        }
+        const c = themeRecolor([+r, +g, +b], th);
+        return (a !== undefined ? "rgba(" : "rgb(") + c.join(",") + (a !== undefined ? "," + a : "") + ")";
+      });
+    }
+    const THEME_BASE_CSS = (document.getElementById("themeStyle") || { textContent: "" }).textContent;
+    function getSavedTheme() {
+      try { const t = localStorage.getItem(THEME_KEY); if (t && THEMES[t]) return t; } catch (e) {}
+      return "samudra";
+    }
+    function applyTheme(name) {
+      if (!THEMES[name]) name = "samudra";
+      const th = THEMES[name], el = document.getElementById("themeStyle");
+      if (!el) return;
+      let css = THEME_BASE_CSS;
+      if (th.light) css += THEME_LIGHT_CSS;
+      else if (th.shift || th.accent) css = themeTransformCss(css, th);
+      el.textContent = css;
+      document.documentElement.setAttribute("data-theme", th.light ? "light" : name);
+      try { localStorage.setItem(THEME_KEY, name); } catch (e) {}
+    }
+    function closeThemeMenu() {
+      const m = document.getElementById("themeMenu");
+      if (m) m.remove();
+    }
+    function setTheme(name) {
+      applyTheme(name);
+      closeThemeMenu();
+    }
+    function toggleThemeMenu(ev, btn) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (document.getElementById("themeMenu")) { closeThemeMenu(); return; }
+      const cur = getSavedTheme(), m = document.createElement("div");
+      m.id = "themeMenu";
+      m.innerHTML = "<h4>Pilih tema</h4>" + Object.keys(THEMES).map(function(k) {
+        const t = THEMES[k];
+        return '<button type="button" class="' + (k === cur ? "sel" : "") + '" onclick="setTheme(\'' + k + '\')"><span class="sw">' +
+          t.sw.map(function(c) { return '<i style="background:' + c + '"></i>'; }).join("") + "</span>" + t.label +
+          (k === cur ? '<span class="ck">&#10003;</span>' : "") + "</button>";
+      }).join("");
+      document.body.appendChild(m);
+      const r = btn.getBoundingClientRect();
+      m.style.top = Math.min(r.bottom + 8, window.innerHeight - m.offsetHeight - 8) + "px";
+      m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + "px";
+    }
+    document.addEventListener("click", function(e) {
+      const m = document.getElementById("themeMenu");
+      if (m && !m.contains(e.target)) closeThemeMenu();
+    });
+    document.addEventListener("keydown", function(e) { if (e.key === "Escape") closeThemeMenu(); });
+    applyTheme(getSavedTheme());
+
     function applyMobileTableLabels() {
       try {
         document.querySelectorAll('#app table').forEach(function(tb) {
@@ -6246,6 +6396,7 @@
               <button onclick="switchTab('plantoday')" class="px-3 py-1.5 rounded-lg text-sm font-medium ${state.activeTab==='plantoday' ? 'bg-indigo-600 text-white' : 'bg-slate-100 hover:bg-slate-200'}">Follow-Up Today${planBadgeCount > 0 ? ` <span class="inline-block ml-1 px-1.5 rounded-full text-[11px] font-bold" style="background:#dc2626;color:#fff;">${planBadgeCount}</span>` : ""}</button>
               ${canSeeManagerMenus ? `<button onclick="switchTab('schools')" class="px-3 py-1.5 rounded-lg text-sm font-medium ${state.activeTab==='schools' ? 'bg-indigo-600 text-white' : 'bg-slate-100 hover:bg-slate-200'}">Leads by School</button>` : ""}
               <button type="button" onclick="syncNow()" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100">Sinkronkan</button>
+              <button type="button" onclick="toggleThemeMenu(event, this)" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200" title="Ganti tema warna">&#127912; Tema</button>
               <button onclick="logout()" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-rose-50 text-rose-700 hover:bg-rose-100">Keluar</button>
             </div>
           </header>
