@@ -7,8 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
     <style id="themeMenuStyle">
     .theme-fab{position:fixed;top:14px;right:14px;z-index:40;padding:8px 14px;border-radius:12px;font-size:13px;font-weight:700;color:#0B2A3C;background:rgba(255,255,255,.88);border:1px solid #fff;box-shadow:0 0 0 1px rgba(11,42,60,.25),0 3px 0 rgba(11,42,60,.18),0 8px 14px -6px rgba(5,18,26,.5);cursor:pointer}
-    #themeMenu{position:fixed;z-index:9999;width:248px;border-radius:16px;background:#fff;color:#0B2A3C;padding:10px;box-shadow:0 0 0 1px rgba(11,42,60,.2),0 18px 34px -8px rgba(5,18,26,.65);font-family:inherit}
-    #themeMenu h4{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#5b7585;margin:2px 4px 8px;font-weight:700}
+    #themeMenu{position:fixed;z-index:9999;width:248px;max-height:calc(100vh - 16px);overflow-y:auto;border-radius:16px;background:#fff;color:#0B2A3C;padding:10px;box-shadow:0 0 0 1px rgba(11,42,60,.2),0 18px 34px -8px rgba(5,18,26,.65);font-family:inherit}
+    #themeMenu h4{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#5b7585;margin:6px 4px 6px;font-weight:700}
     #themeMenu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px;border-radius:11px;font-size:13px;font-weight:600;color:#0B2A3C;background:transparent;border:0;text-align:left;cursor:pointer}
     #themeMenu button:hover{background:#EEF4F8}
     #themeMenu button.sel{background:#E6F1F7;box-shadow:inset 0 0 0 2px #146C94}
@@ -6164,10 +6164,15 @@
     /* ===== Tema warna: Samudra & koral, Teal & madu, Indigo & emas, Terang ===== */
     const THEME_KEY = "ruang_theme";
     const THEMES = {
-      samudra: { label: "Samudra & koral", sw: ["#0B2A3C", "#146C94", "#FF9A7B"] },
-      teal:    { label: "Teal & madu", sw: ["#04303A", "#0E7C86", "#FFC14D"], shift: -12, accent: "#FFC14D" },
-      indigo:  { label: "Indigo & emas", sw: ["#171A3A", "#4650A8", "#F2B84B"], shift: 38, sat: 0.72, accent: "#F2B84B" },
-      terang:  { label: "Terang", sw: ["#EEF3F6", "#FFFFFF", "#146C94"], light: true }
+      samudra: { label: "Samudra & koral", group: "Gelap", sw: ["#0B2A3C", "#146C94", "#FF9A7B"] },
+      teal:    { label: "Teal & madu", group: "Gelap", sw: ["#04303A", "#0E7C86", "#FFC14D"], shift: -12, accent: "#FFC14D" },
+      indigo:  { label: "Indigo & emas", group: "Gelap", sw: ["#171A3A", "#4650A8", "#F2B84B"], shift: 38, sat: 0.72, accent: "#F2B84B" },
+      terang:  { label: "Terang", group: "Terang", sw: ["#EEF3F6", "#FFFFFF", "#146C94"], light: true },
+      mint:    { label: "Mint segar", group: "Terang", sw: ["#E6F4EE", "#1B8A6B", "#FF9A7B"], light: true, shift: -37, sat: 0.95, accent: "#FF9A7B" },
+      lavender:{ label: "Lavender lembut", group: "Terang", sw: ["#EEEAFA", "#6B5BC2", "#F2A65A"], light: true, shift: 52, sat: 0.62, accent: "#F2A65A" },
+      peach:   { label: "Peach hangat", group: "Terang", sw: ["#FBEDE6", "#D9684A", "#2A9D8F"], light: true, shift: -185, sat: 1.1, accent: "#2A9D8F" },
+      langit:  { label: "Langit cerah", group: "Terang", sw: ["#E6F1FD", "#2F80ED", "#FFB020"], light: true, shift: 18, sat: 1.2, accent: "#FFB020" },
+      sage:    { label: "Sage & krem", group: "Terang", sw: ["#F2EFE4", "#5B7F5E", "#C98A4B"], light: true, shift: -72, sat: 0.38, accent: "#C98A4B" }
     };
     const THEME_LIGHT_CSS = `
       html[data-theme="light"]{background:#E9F0F4}
@@ -6256,7 +6261,7 @@
       if (!el) return;
       let css = THEME_BASE_CSS;
       if (th.light) css += THEME_LIGHT_CSS;
-      else if (th.shift || th.accent) css = themeTransformCss(css, th);
+      if (th.shift || th.accent) css = themeTransformCss(css, th);
       el.textContent = css;
       document.documentElement.setAttribute("data-theme", th.light ? "light" : name);
       try { localStorage.setItem(THEME_KEY, name); } catch (e) {}
@@ -6274,15 +6279,18 @@
       if (document.getElementById("themeMenu")) { closeThemeMenu(); return; }
       const cur = getSavedTheme(), m = document.createElement("div");
       m.id = "themeMenu";
-      m.innerHTML = "<h4>Pilih tema</h4>" + Object.keys(THEMES).map(function(k) {
+      const item = function(k) {
         const t = THEMES[k];
         return '<button type="button" class="' + (k === cur ? "sel" : "") + '" onclick="setTheme(\'' + k + '\')"><span class="sw">' +
           t.sw.map(function(c) { return '<i style="background:' + c + '"></i>'; }).join("") + "</span>" + t.label +
           (k === cur ? '<span class="ck">&#10003;</span>' : "") + "</button>";
+      };
+      m.innerHTML = ["Gelap", "Terang"].map(function(g) {
+        return "<h4>Tema " + g + "</h4>" + Object.keys(THEMES).filter(function(k) { return THEMES[k].group === g; }).map(item).join("");
       }).join("");
       document.body.appendChild(m);
       const r = btn.getBoundingClientRect();
-      m.style.top = Math.min(r.bottom + 8, window.innerHeight - m.offsetHeight - 8) + "px";
+      m.style.top = Math.max(8, Math.min(r.bottom + 8, window.innerHeight - m.offsetHeight - 8)) + "px";
       m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - m.offsetWidth - 8)) + "px";
     }
     document.addEventListener("click", function(e) {
