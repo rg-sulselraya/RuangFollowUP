@@ -728,7 +728,8 @@
   <script>
     const DEFAULT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycby54xJAW8WQsYyZz_sX6GZl3otsZvuxoJZ4f8DEx5UrE0nGAfaLuh-UUHyhZ4bHxQT7Cg/exec";
     const STORAGE_KEY = "ruang_followup_v8";
-    const AUTO_PULL_COOLDOWN_MS = 10000;
+    const AUTO_PULL_COOLDOWN_MS = 45000; // tarik data otomatis dibatasi supaya server tidak kewalahan saat banyak pengguna
+    function jitterMs(maxMs) { return Math.floor(Math.random() * maxMs); }
 
     let isPushingToSheet = false;
     let isPullingFromSheet = false;
@@ -3637,7 +3638,9 @@
       try {
         let confirmed = false;
         for (let attempt = 0; attempt < 3 && !confirmed; attempt++) {
-          if (attempt > 0) await new Promise(function(r) { setTimeout(r, 2500 * attempt); });
+          // Jeda acak agar banyak HP tidak menyerbu server di detik yang sama
+          const waitMs = attempt > 0 ? 2500 * attempt + jitterMs(2500) : jitterMs(700);
+          if (waitMs > 0) await new Promise(function(r) { setTimeout(r, waitMs); });
           let body;
           if (attempt < 2) {
             body = { action: "upsertLeads", leads: dirty.map(function(d) { return d.lead; }) };
@@ -6426,14 +6429,20 @@
       }
     });
 
+    function startupPull() {
+      // Kalau data lokal sudah ada, beri jeda acak agar pembukaan serentak tidak membebani server
+      const hasLocal = Array.isArray(state.users) && state.users.length > 0;
+      if (hasLocal) setTimeout(function() { autoPullFromSheet("buka aplikasi", true); }, jitterMs(4000));
+      else autoPullFromSheet("buka aplikasi", true);
+    }
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", function() {
         render();
-        autoPullFromSheet("buka aplikasi", true);
+        startupPull();
       });
     } else {
       render();
-      autoPullFromSheet("buka aplikasi", true);
+      startupPull();
     }
   </script>
 </body>
