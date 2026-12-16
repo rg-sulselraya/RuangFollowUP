@@ -3357,6 +3357,36 @@
       render();
     }
 
+    function dateToInputString(d) {
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function setFuDateRange(which, value) {
+      if (which === "from") state.fuDateFrom = value || "";
+      else state.fuDateTo = value || "";
+      if (state.fuDateFrom && state.fuDateTo && state.fuDateFrom > state.fuDateTo) {
+        const tmp = state.fuDateFrom; state.fuDateFrom = state.fuDateTo; state.fuDateTo = tmp;
+      }
+      saveState();
+      render();
+    }
+    function setFuDatePreset(kind) {
+      const now = new Date();
+      const to = dateToInputString(now);
+      let from = to;
+      if (kind === "7d") { const d = new Date(now); d.setDate(d.getDate() - 6); from = dateToInputString(d); }
+      if (kind === "month") from = dateToInputString(new Date(now.getFullYear(), now.getMonth(), 1));
+      state.fuDateFrom = from;
+      state.fuDateTo = to;
+      saveState();
+      render();
+    }
+    function clearFuDateRange() {
+      state.fuDateFrom = "";
+      state.fuDateTo = "";
+      saveState();
+      render();
+    }
+
     function renderPeriodPickerBar() {
       const mode = state.periodMode || "day";
       const pMeta = getPeriodMeta();
@@ -5331,6 +5361,9 @@
         }
       });
 
+      const dateFromUtc = state.fuDateFrom ? parseDateOnlyUtc(state.fuDateFrom) : null;
+      const dateToUtc = state.fuDateTo ? parseDateOnlyUtc(state.fuDateTo) : null;
+      const dateFilterActive = dateFromUtc !== null || dateToUtc !== null;
       const items = picScopedList.filter(function(p) {
         const contacted = isLeadContacted(p);
         const canonicalStatus = contacted ? getFuMeta(p.status).value : "Belum Di-FU";
@@ -5363,7 +5396,13 @@
           isManualLead(p) ? "input manual" : ""
         ].join(" ").toLowerCase();
         const matchesSearch = !keyword || hay.includes(keyword);
-        return matchesStatus && matchesSearch;
+        // Filter rentang tanggal: berdasarkan tanggal terakhir di-FU (lead yang belum pernah di-FU tidak tampil saat filter aktif)
+        let matchesDate = true;
+        if (dateFromUtc !== null || dateToUtc !== null) {
+          const lcRaw = (contacted && p.lastContact && String(p.lastContact).trim() !== "-") ? parseDateOnlyUtc(p.lastContact) : null;
+          matchesDate = lcRaw !== null && (dateFromUtc === null || lcRaw >= dateFromUtc) && (dateToUtc === null || lcRaw <= dateToUtc);
+        }
+        return matchesStatus && matchesSearch && matchesDate;
       });
 
       return `
@@ -5460,6 +5499,18 @@
                   placeholder="Cari nama / sekolah / catatan..."
                   class="px-3 py-1.5 border rounded-lg text-xs w-52 bg-white" />
               </div>
+            </div>
+
+            <div class="fu-date-filter flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-slate-500">FU terakhir:</span>
+              <input type="date" value="${escapeHtml(state.fuDateFrom || "")}" onchange="setFuDateRange('from', this.value)" title="Dari tanggal" class="px-2 py-1.5 border rounded-lg text-xs bg-white" />
+              <span class="text-xs text-slate-400">s/d</span>
+              <input type="date" value="${escapeHtml(state.fuDateTo || "")}" onchange="setFuDateRange('to', this.value)" title="Sampai tanggal" class="px-2 py-1.5 border rounded-lg text-xs bg-white" />
+              <button type="button" onclick="setFuDatePreset('today')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border bg-slate-50 text-slate-700 hover:bg-slate-100">Hari ini</button>
+              <button type="button" onclick="setFuDatePreset('7d')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border bg-slate-50 text-slate-700 hover:bg-slate-100">7 hari</button>
+              <button type="button" onclick="setFuDatePreset('month')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border bg-slate-50 text-slate-700 hover:bg-slate-100">Bulan ini</button>
+              ${dateFilterActive ? `<button type="button" onclick="clearFuDateRange()" class="px-2 py-1 rounded-lg text-[11px] font-semibold border bg-rose-50 text-rose-700 hover:bg-rose-100">Reset tanggal</button>
+              <span class="text-[11px] text-slate-500">Lead yang belum pernah di-FU tidak ditampilkan saat filter tanggal aktif.</span>` : ""}
             </div>
 
             <div class="overflow-x-auto">
