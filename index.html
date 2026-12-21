@@ -3451,9 +3451,22 @@
 
       try {
         const sep = url.includes("?") ? "&" : "?";
-        const readRes = await fetch(`${url}${sep}action=read&_t=${now}`, { cache: "no-store" });
+        let readRes = null, lastErr = null;
+        for (let attempt = 1; attempt <= 2 && !readRes; attempt++) {
+          const ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+          const timer = ctrl ? setTimeout(function() { ctrl.abort(); }, 45000) : null;
+          try {
+            readRes = await fetch(`${url}${sep}action=read&_t=${Date.now()}`, ctrl ? { cache: "no-store", signal: ctrl.signal } : { cache: "no-store" });
+          } catch (fe) {
+            lastErr = (fe && fe.name === "AbortError") ? new Error("Server terlalu lama menjawab (lebih dari 45 detik)") : fe;
+            if (attempt < 2) { setSyncProgress(10, "Mencoba lagi..."); await new Promise(function(r) { setTimeout(r, 1500); }); }
+          } finally { if (timer) clearTimeout(timer); }
+        }
+        if (!readRes) throw lastErr || new Error("Failed to fetch");
         setSyncProgress(50, "Mengunduh data...");
-        const readData = await readRes.json();
+        let readData;
+        try { readData = await readRes.json(); }
+        catch (je) { throw new Error("Respons server bukan data yang valid (kemungkinan server error atau kuota Apps Script habis)"); }
         setSyncProgress(65, "Membaca data...");
         if (!readData || !readData.ok) {
           throw new Error((readData && readData.error) || "Gagal membaca data dari Google Sheets");
@@ -3507,7 +3520,13 @@
       } catch (err) {
         console.warn("Auto-pull dilewati:", err);
         state.lastStatus = "Mode lokal (cek koneksi/sheet)";
-        if (force) failSyncOverlay("Tidak dapat terhubung ke server. Data lokal tetap dipakai.");
+        if (force) {
+          var em = String((err && err.message) || err || "");
+          var hint = /Failed to fetch|NetworkError|Load failed/i.test(em)
+            ? "Koneksi ke server terputus atau diblokir (cek WiFi/VPN/browser, atau server Apps Script sedang sibuk)."
+            : em;
+          failSyncOverlay(hint + " Data lokal tetap dipakai.");
+        }
         render();
       } finally {
         isPullingFromSheet = false;
